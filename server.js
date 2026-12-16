@@ -50,6 +50,23 @@ app.use('/api/tasks', taskRoutes);
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, '0.0.0.0', () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`TaskHub API running on port ${PORT}`);
 });
+
+function shutdown(signal) {
+  console.log(`${signal} received. Closing server...`);
+  server.close(async () => {
+    try {
+      await pool.end();
+      console.log('Database pool closed. Shutdown complete.');
+      process.exit(0);
+    } catch (error) {
+      console.error('Error during shutdown:', error);
+      process.exit(1);
+    }
+  });
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
